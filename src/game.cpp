@@ -7,6 +7,21 @@ Game::Game(){
     currentBlock = getRandomBlock();
     nextBlock = getRandomBlock();
     gameOver = false;
+    score = 0;
+    lastSoftDropTime = 0;
+
+    InitAudioDevice();
+    music = LoadMusicStream("sounds/music.mp3");
+    PlayMusicStream(music);
+    rotateSound = LoadSound("sounds/rotate.mp3");
+    clearRowSound = LoadSound("sounds/clear.mp3");
+}
+
+Game::~Game(){
+    UnloadMusicStream(music);
+    UnloadSound(rotateSound);
+    UnloadSound(clearRowSound);
+    CloseAudioDevice();
 }
 
 Block Game::getRandomBlock(){
@@ -27,7 +42,17 @@ std::vector<Block> Game::getAllBlocks(){
 
 void Game::draw(){
     grid.draw();
-    currentBlock.draw();
+    currentBlock.draw(11, 11);
+    switch(nextBlock.id){
+        case 3:
+            nextBlock.draw(255, 210);
+            break;
+        case 4:
+            nextBlock.draw(255, 255);
+            break;
+        default:
+            nextBlock.draw(265, 250);
+    }
 }
 
 void Game::handlingInput(){
@@ -36,6 +61,15 @@ void Game::handlingInput(){
     if(gameOver and keyPressed != 0){
         gameOver = false;
         reset();
+    }
+
+    if(!gameOver and IsKeyDown(KEY_DOWN)){
+        double currentTime = GetTime();
+        if(currentTime - lastSoftDropTime >= 0.20){
+            moveBlockDown();
+            lastSoftDropTime = currentTime;
+        }
+        
     }
     switch(keyPressed){
         case KEY_RIGHT:
@@ -48,6 +82,7 @@ void Game::handlingInput(){
         case KEY_UP:
             rotateBlockRight();
             break;
+
         case KEY_Z:
             rotateBlockLeft();
             break;
@@ -87,6 +122,12 @@ void Game::moveBlockDown()
             currentBlock.move(-1, 0);
             lockBlock();
         }
+
+        else{
+            if(IsKeyDown(KEY_DOWN)){
+                score+=1;
+            }
+        }
     }
     
 }
@@ -110,6 +151,9 @@ void Game::rotateBlockRight()
         if(isBlockOutside() or isValidMove() == false){
             currentBlock.rotateLeft();
         }
+        else{
+            PlaySound(rotateSound);
+        }
     }
     
 }
@@ -118,8 +162,11 @@ void Game::rotateBlockLeft()
 {
     if(!gameOver){
         currentBlock.rotateLeft();
-        if(isBlockOutside() or isValidMove()){
+        if(isBlockOutside() or isValidMove() == false){
             currentBlock.rotateRight();
+        }
+        else{
+            PlaySound(rotateSound);
         }
     }
     
@@ -136,7 +183,22 @@ void Game::lockBlock(){
         gameOver = true;
     }
     nextBlock = getRandomBlock();
-    grid.clearFullRows();
+    int rowsCleared = grid.clearFullRows();
+    if(rowsCleared>0){
+
+        switch(rowsCleared){
+            case 1: score += 100;
+                break;
+            case 2: score += 300;
+                break;
+            case 3: score += 500;
+                break;
+            case 4: score += 800;
+                break;
+            default: break;
+        }
+        PlaySound(clearRowSound);
+    }
 }
 
 bool Game::isValidMove(){
@@ -151,11 +213,15 @@ bool Game::isValidMove(){
 }
 
 void Game::hardDrop(){
+    int dropDistance = 0;
     while(isBlockOutside() == false and isValidMove() == true){
         currentBlock.move(1, 0);
+        ++dropDistance;
     }
 
     currentBlock.move(-1, 0);
+
+    score += (dropDistance -1)*2;
 
     lockBlock();
 }
@@ -165,4 +231,6 @@ void Game::reset(){
     blocks = getAllBlocks();
     currentBlock = getRandomBlock();
     nextBlock = getRandomBlock();
+    score = 0;
+    lastSoftDropTime = 0;
 }

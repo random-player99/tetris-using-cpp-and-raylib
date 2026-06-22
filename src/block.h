@@ -13,7 +13,7 @@ public:
 
     std::vector<Position> getCellPosition();
 
-    void draw();
+    void draw(int offsetX, int offsetY);
     void move(int rows, int cols);
     void rotateRight();
     void rotateLeft();
