@@ -24,6 +24,7 @@ public:
     void rotateBlockRight();
     void rotateBlockLeft();
     void hardDrop();
+    void reset();
 
 private:
     std::vector<Block> blocks;
@@ -38,7 +39,7 @@ private:
     bool isBlockOutside();
     void lockBlock();
     bool isValidMove();
-    void reset();
+    
 
     Sound rotateSound;
     Sound clearRowSound;
