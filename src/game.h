@@ -16,15 +16,18 @@ public:
     
 
     void draw();
-    void handlingInput();
+    void handlingInput(bool soundEnabled);
 
     void moveBlockRight();
     void moveBlockLeft();
-    void moveBlockDown();
-    void rotateBlockRight();
-    void rotateBlockLeft();
-    void hardDrop();
+    void moveBlockDown(bool soundEnabled);
+    void rotateBlockRight(bool soundEnabled);
+    void rotateBlockLeft(bool soundEnabled);
+    void hardDrop(bool soundEnabled);
     void reset();
+
+    void saveGame();
+    bool loadGame();
 
 private:
     std::vector<Block> blocks;
@@ -37,7 +40,7 @@ private:
     std::vector<Block> getAllBlocks();
 
     bool isBlockOutside();
-    void lockBlock();
+    void lockBlock(bool soundEnabled);
     bool isValidMove();
     
 

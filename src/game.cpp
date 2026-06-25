@@ -1,5 +1,6 @@
 #include "game.h"
 #include <random>
+#include <fstream>
 
 Game::Game(){
     grid = Grid();
@@ -37,7 +38,7 @@ Block Game::getRandomBlock(){
 }
 
 std::vector<Block> Game::getAllBlocks(){
-    return {IBlock(), JBlock(), LBlock(), OBlock(), SBlock(), TBlock(), ZBlock()};
+    return {LBlock(), JBlock(), IBlock(), OBlock(), SBlock(), TBlock(), ZBlock()};
 }
 
 void Game::draw(){
@@ -55,41 +56,41 @@ void Game::draw(){
     }
 }
 
-void Game::handlingInput(){
+void Game::handlingInput(bool soundEnabled){
     int keyPressed = GetKeyPressed();
 
-    if(gameOver and keyPressed != 0){
-        gameOver = false;
-        reset();
-    }
 
     if(!gameOver and IsKeyDown(KEY_DOWN)){
         double currentTime = GetTime();
         if(currentTime - lastSoftDropTime >= 0.20){
-            moveBlockDown();
+            moveBlockDown(soundEnabled);
             lastSoftDropTime = currentTime;
         }
         
     }
-    switch(keyPressed){
-        case KEY_RIGHT:
-            moveBlockRight();
-            break;
-        case KEY_LEFT:
-            moveBlockLeft();
-            break;
+    if(gameOver == false){
+
         
-        case KEY_UP:
-            rotateBlockRight();
-            break;
+        switch(keyPressed){
+            case KEY_RIGHT:
+                moveBlockRight();
+                break;
+            case KEY_LEFT:
+                moveBlockLeft();
+                break;
+            
+            case KEY_UP:
+                rotateBlockRight(soundEnabled);
+                break;
 
-        case KEY_Z:
-            rotateBlockLeft();
-            break;
+            case KEY_Z:
+                rotateBlockLeft(soundEnabled);
+                break;
 
-        case KEY_SPACE:
-            hardDrop();
-            break;
+            case KEY_SPACE:
+                hardDrop(soundEnabled);
+                break;
+        }
     }
 }
 
@@ -114,13 +115,13 @@ void Game::moveBlockLeft()
     
 }
 
-void Game::moveBlockDown()
+void Game::moveBlockDown(bool soundEnabled)
 {
     if(!gameOver){
         currentBlock.move(1, 0);
         if(isBlockOutside() or isValidMove() == false){
             currentBlock.move(-1, 0);
-            lockBlock();
+            lockBlock(soundEnabled);
         }
 
         else{
@@ -144,7 +145,7 @@ bool Game::isBlockOutside()
     return false;
 }
 
-void Game::rotateBlockRight()
+void Game::rotateBlockRight(bool soundEnabled)
 {
     if(!gameOver){
         currentBlock.rotateRight();
@@ -152,13 +153,15 @@ void Game::rotateBlockRight()
             currentBlock.rotateLeft();
         }
         else{
-            PlaySound(rotateSound);
+            if(soundEnabled){
+                PlaySound(rotateSound);
+            }
         }
     }
     
 }
 
-void Game::rotateBlockLeft()
+void Game::rotateBlockLeft(bool soundEnabled)
 {
     if(!gameOver){
         currentBlock.rotateLeft();
@@ -166,13 +169,15 @@ void Game::rotateBlockLeft()
             currentBlock.rotateRight();
         }
         else{
-            PlaySound(rotateSound);
+            if(soundEnabled){
+                PlaySound(rotateSound);
+            }
         }
     }
     
 }
 
-void Game::lockBlock(){
+void Game::lockBlock(bool soundEnabled){
     std::vector<Position> tiles = currentBlock.getCellPosition();
     for(Position item : tiles){
         grid.grid[item.row][item.col] = currentBlock.id;
@@ -197,7 +202,9 @@ void Game::lockBlock(){
                 break;
             default: break;
         }
-        PlaySound(clearRowSound);
+        if(soundEnabled){
+            PlaySound(clearRowSound);
+        }
     }
 }
 
@@ -212,7 +219,7 @@ bool Game::isValidMove(){
     return true;
 }
 
-void Game::hardDrop(){
+void Game::hardDrop(bool soundEnabled){
     int dropDistance = 0;
     while(isBlockOutside() == false and isValidMove() == true){
         currentBlock.move(1, 0);
@@ -223,7 +230,7 @@ void Game::hardDrop(){
 
     score += (dropDistance -1)*2;
 
-    lockBlock();
+    lockBlock(soundEnabled);
 }
 
 void Game::reset(){
@@ -233,4 +240,55 @@ void Game::reset(){
     nextBlock = getRandomBlock();
     score = 0;
     lastSoftDropTime = 0;
+}
+
+void Game::saveGame(){
+    std::ofstream file("savegame.txt");
+    if(file.is_open()){
+        file << score << " " << gameOver << "\n";
+
+        for(int row = 0; row < 20; ++row){
+            for(int col = 0; col < 10; ++col){
+                file << grid.grid[row][col] << " ";
+            }
+            file << '\n';
+        }
+
+        file << currentBlock.id << " " 
+        << currentBlock.getRowOffset() << " "
+        << currentBlock.getColOffset() << " "
+        << currentBlock.getRotationState() << " "
+        << nextBlock.id << '\n';
+    }
+
+    file.close();
+}
+
+bool Game::loadGame(){
+    std::ifstream file("savegame.txt");
+    if(!file.is_open()){
+        return false;
+    }
+
+    file >> score >> gameOver;
+
+    for(int row = 0; row < 20; ++row){
+        for(int col = 0; col < 10; ++col){
+            file >> grid.grid[row][col];
+        }
+    }
+
+    int currentBlockId, currentRowOffset, currentColOffset, currentRotationState,nextBlockId;
+    file >> currentBlockId >>currentRowOffset >> currentColOffset >> currentRotationState >> nextBlockId;
+
+    std::vector<Block> allblocks = getAllBlocks();
+
+    currentBlock = allblocks[(currentBlockId-1)%allblocks.size()];
+    currentBlock.setOffsets(currentRowOffset, currentColOffset);
+    currentBlock.setRotationState(currentRotationState);
+
+    nextBlock = allblocks[(nextBlockId-1)%allblocks.size()];
+
+    file.close();
+    return true;
 }

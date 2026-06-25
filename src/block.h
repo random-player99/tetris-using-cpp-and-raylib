@@ -18,6 +18,11 @@ public:
     void rotateRight();
     void rotateLeft();
     
+    int getRowOffset() const { return rowOffset; }
+    int getColOffset() const { return colOffset; }
+    void setOffsets(int row, int col) { rowOffset = row; colOffset = col; }
+    int getRotationState() const { return rotationState; }
+    void setRotationState(int state) { rotationState = state; }
 
 private:
     int cellSize;
