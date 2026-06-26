@@ -241,7 +241,7 @@ int main(){
                 float countTextY = 11 + (600-countTextSize.y)/2;
 
                 
-                DrawRectangle(11, 11, 300, 600, ColorAlpha(darkGrey, 0.8));
+                DrawRectangle(11, 11, 300, 600, ColorAlpha(darkGrey, 0.8f));
                 DrawTextEx(font, countStr, {countTextX, countTextY-10}, 80, 2, WHITE);
                 
 

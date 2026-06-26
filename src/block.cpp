@@ -19,6 +19,12 @@ void Block::draw(int offsetX, int offsetY){
     }
 }
 
+void Block::drawGhostPiece(int offsetX, int offsetY){
+    std::vector<Position> tiles = getCellPosition();
+    for(Position item : tiles){
+        DrawRectangle(item.col*cellSize+offsetX, item.row*cellSize+offsetY, cellSize-1, cellSize-1, ColorAlpha(colors[id], 0.3f));
+    }
+}
 
 void Block::move(int rows, int cols){
     rowOffset += rows;

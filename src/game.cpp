@@ -43,6 +43,9 @@ std::vector<Block> Game::getAllBlocks(){
 
 void Game::draw(){
     grid.draw();
+
+    drawGhostPiece();
+    
     currentBlock.draw(11, 11);
     switch(nextBlock.id){
         case 3:
@@ -54,6 +57,40 @@ void Game::draw(){
         default:
             nextBlock.draw(265, 250);
     }
+}
+
+void Game::drawGhostPiece(){
+    if(gameOver){
+        return;
+    }
+
+    Block ghostPiece = currentBlock;
+
+    while(true){
+        ghostPiece.move(1, 0);
+
+        bool outside = false;
+        bool obstructed = false;
+
+        std::vector<Position> tiles = ghostPiece.getCellPosition();
+        for(Position item : tiles){
+            if(grid.isCellOutside(item.row, item.col)){
+                outside = true;
+                break;
+            }
+
+            if(!grid.isCellEmpty(item.row, item.col)){
+                obstructed = true;
+                break;
+            }
+        }
+
+        if(outside or obstructed){
+            ghostPiece.move(-1, 0);
+            break;
+        }
+    }
+    ghostPiece.drawGhostPiece(11, 11);
 }
 
 void Game::handlingInput(bool soundEnabled){

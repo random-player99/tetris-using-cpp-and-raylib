@@ -16,6 +16,7 @@ public:
     
 
     void draw();
+    void drawGhostPiece();
     void handlingInput(bool soundEnabled);
 
     void moveBlockRight();
